@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeaseGen | Ontario Standard Lease</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --ink: #0D0D0D;
+            --cream: #F7F3EE;
+            --white: #FFFFFF;
+            --gold: #B8860B;
+            --gold-light: #D4A017;
+            --gold-pale: #F5EDD0;
+            --border: #DDD5C8;
+            --muted: #7A7060;
+            --danger: #C0392B;
+            --sidebar-w: 260px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: var(--sidebar-w);
+            min-height: 100vh;
+            background: var(--ink);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            left: 0; top: 0; bottom: 0;
+            z-index: 10;
+            padding: 40px 0 30px;
+        }
+
+        .logo {
+            padding: 0 30px 40px;
+            border-bottom: 1px solid #2A2A2A;
+        }
+        .logo-wordmark {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.7rem;
+            color: white;
+            letter-spacing: -0.5px;
+        }
+        .logo-wordmark span { color: var(--gold-light); }
+        .logo-sub {
+            font-size: 0.7rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 4px;
+        }
+
+        .nav-steps {
+            padding: 30px 0;
+            flex: 1;
+        }
+
+        .nav-step {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 30px;
+            cursor: default;
+            transition: background 0.2s;
+            position: relative;
+        }
+        .nav-step.clickable { cursor: pointer; }
+        .nav-step.clickable:hover { background: #1A1A1A; }
+
+        .step-num {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            border: 1.5px solid #444;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #555;
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+        .nav-step.active .step-num {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: white;
+            box-shadow: 0 0 0 4px rgba(184,134,11,0.2);
+        }
+        .nav-step.done .step-num {
+            background: #222;
+            border-color: var(--gold);
+            color: var(--gold-light);
+        }
+        .step-label {
+            font-size: 0.82rem;
+            color: #555;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+        .nav-step.active .step-label { color: white; }
+        .nav-step.done .step-label { color: #888; }
+
+        /* step connector line */
+        .nav-step::after {
+            content: '';
+            position: absolute;
+            left: 43px;
+            bottom: -14px;
+            width: 1px;
+            height: 28px;
+            background: #2A2A2A;
+        }
+        .nav-step:last-child::after { display: none; }
+
+        .sidebar-footer {
+            padding: 20px 30px 0;
+            border-top: 1px solid #1E1E1E;
+            font-size: 0.72rem;
+            color: #444;
+            line-height: 1.6;
+        }
+        .sidebar-footer strong { color: #666; display: block; margin-bottom: 4px; }
+
+        /* ── MAIN ── */
+        .main {
+            margin-left: var(--sidebar-w);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            background: white;
+            border-bottom: 1px solid var(--border);
+            padding: 18px 48px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .page-title {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.3rem;
+            color: var(--ink);
+        }
+        .badge {
+            background: var(--gold-pale);
+            color: var(--gold);
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 1px solid #E8D8A0;
+        }
+
+        .content-wrap {
+            padding: 48px;
+            flex: 1;
+        }
+
+        /* ── FORM SECTIONS ── */
+        .form-section { display: none; }
+        .form-section.active { display: block; animation: fadeUp 0.35s ease; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-intro {
+            margin-bottom: 32px;
+        }
+        .section-intro h2 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.8rem;
+            color: var(--ink);
+            margin-bottom: 6px;
+        }
+        .section-intro p {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        /* Field groups */
+        .fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px 28px;
+            max-width: 780px;
+        }
+        .fields.three { grid-template-columns: 1fr 1fr 1fr; }
+        .field-full { grid-column: 1 / -1; }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+        }
+        .field label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+        .field input,
+        .field select,
+        .field textarea {
+            background: white;
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            padding: 11px 14px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem;
+            color: var(--ink);
+            transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(184,134,11,0.1);
+        }
+        .field textarea { resize: vertical; min-height: 90px; }
+
+        /* Tenant cards */
+        .tenant-card {
+            background: white;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            padding: 20px 22px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .tenant-icon {
+            width: 36px; height: 36px;
+            background: var(--gold-pale);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--gold);
+            flex-shrink: 0;
+        }
+        .tenant-card input {
+            flex: 1;
+            border: none;
+            border-bottom: 1.5px solid var(--border);
+            border-radius: 0;
+            padding: 8px 0;
+            font-size: 0.95rem;
+            font-family: 'DM Sans', sans-serif;
+            outline: none;
+            background: transparent;
+            transition: border-color 0.2s;
+        }
+        .tenant-card input:focus { border-color: var(--gold); }
+
+        /* Utilities row */
+        .utility-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            max-width: 580px;
+        }
+        .utility-card {
+            background: white;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 16px;
+            transition: border-color 0.2s;
+        }
+        .utility-card .util-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+        .radio-pair {
+            display: flex;
+            gap: 14px;
+        }
+        .radio-opt {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+        .radio-opt input[type="radio"] {
+            accent-color: var(--gold);
+            width: 14px; height: 14px;
+        }
+
+        /* Divider */
+        .divider {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 32px 0;
+        }
+
+        /* Buttons */
+        .btn-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            max-width: 780px;
+            margin-top: 40px;
+        }
+
+        .btn {
+            padding: 12px 28px;
+            border-radius: 6px;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn-primary {
+            background: var(--ink);
+            color: white;
+        }
+        .btn-primary:hover { background: #1e1e1e; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,0.2); }
+        .btn-gold {
+            background: var(--gold);
+            color: white;
+        }
+        .btn-gold:hover { background: var(--gold-light); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(184,134,11,0.3); }
+        .btn-ghost {
+            background: transparent;
+            color: var(--muted);
+            border: 1.5px solid var(--border);
+        }
+        .btn-ghost:hover { border-color: #aaa; color: var(--ink); }
+
+        /* ── PREVIEW STEP ── */
+        .preview-wrap {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 28px;
+            align-items: start;
+        }
+
+        #lease-preview {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 48px 52px;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 10.5pt;
+            color: #000;
+            max-height: 78vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.06);
+        }
+
+        /* Ontario form styling inside preview */
+        .ont-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #000;
+            margin-bottom: 16px;
+        }
+        .ont-gov { font-weight: 900; font-size: 18pt; letter-spacing: -0.5px; }
+        .ont-form-title { font-size: 11pt; font-weight: 700; text-align: right; max-width: 250px; line-height: 1.3; }
+        .ont-note { background: #F0F0F0; border: 1px solid #ccc; padding: 8px 12px; font-size: 9pt; margin-bottom: 14px; }
+        .ont-section { background: #D8D8D8; padding: 4px 10px; font-weight: 700; font-size: 9.5pt; border: 1px solid #000; margin: 14px 0 8px; }
+        .ont-row { display: flex; border: 1px solid #000; border-collapse: collapse; margin-bottom: 6px; }
+        .ont-cell { padding: 5px 8px; border-right: 1px solid #000; flex: 1; font-size: 9.5pt; }
+        .ont-cell:last-child { border-right: none; }
+        .ont-cell-label { font-size: 7.5pt; color: #444; display: block; margin-bottom: 2px; }
+        .ont-cell-value { font-weight: 600; min-height: 14px; }
+        .ont-sig { display: flex; gap: 0; border: 1px solid #000; margin-top: 8px; }
+        .ont-sig-cell { flex: 1; padding: 8px; border-right: 1px solid #000; }
+        .ont-sig-cell:last-child { border-right: none; }
+        .sig-line { border-bottom: 1px solid #000; height: 36px; margin-top: 4px; }
+
+        /* Action panel */
+        .action-panel {
+            background: white;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            padding: 26px;
+            position: sticky;
+            top: 20px;
+        }
+        .action-panel h3 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.15rem;
+            margin-bottom: 6px;
+        }
+        .action-panel p {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 7px;
+            border: 1.5px solid var(--border);
+            background: white;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--ink);
+            margin-bottom: 10px;
+            transition: all 0.2s;
+            text-align: left;
+        }
+        .action-btn:hover { border-color: var(--gold); background: var(--gold-pale); }
+        .action-btn.primary-action {
+            background: var(--ink);
+            color: white;
+            border-color: var(--ink);
+        }
+        .action-btn.primary-action:hover { background: #1e1e1e; }
+        .action-icon { font-size: 1.1rem; }
+
+        .lease-summary {
+            background: var(--cream);
+            border-radius: 6px;
+            padding: 14px;
+            margin-top: 20px;
+            font-size: 0.78rem;
+            color: var(--muted);
+            line-height: 1.8;
+        }
+        .lease-summary strong { color: var(--ink); }
+
+        /* Select dropdown tweak */
+        .tenant-count-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .tenant-count-row label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--muted);
+        }
+        .tenant-count-row select {
+            background: white;
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Validation */
+        input:invalid:not(:placeholder-shown),
+        select:invalid:not(:placeholder-shown) {
+            border-color: #E8A0A0;
+        }
+
+        /* Scrollbar */
+        #lease-preview::-webkit-scrollbar { width: 6px; }
+        #lease-preview::-webkit-scrollbar-track { background: var(--cream); }
+        #lease-preview::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+
+        @media (max-width: 900px) {
+            .sidebar { display: none; }
+            .main { margin-left: 0; }
+            .content-wrap { padding: 28px 20px; }
+            .fields { grid-template-columns: 1fr; }
+            .preview-wrap { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="logo">
+        <div class="logo-wordmark">Lease<span>Gen</span></div>
+        <div class="logo-sub">Ontario Standard Lease</div>
+    </div>
+
+    <nav class="nav-steps">
+        <div class="nav-step active clickable" data-target="1" onclick="goToStep(1)">
+            <div class="step-num">1</div>
+            <div class="step-label">Rental Unit & Landlord</div>
+        </div>
+        <div class="nav-step" data-target="2">
+            <div class="step-num">2</div>
+            <div class="step-label">Tenants & Contact</div>
+        </div>
+        <div class="nav-step" data-target="3">
+            <div class="step-num">3</div>
+            <div class="step-label">Lease Terms & Utilities</div>
+        </div>
+        <div class="nav-step" data-target="4">
+            <div class="step-num">4</div>
+            <div class="step-label">Preview & Export</div>
+        </div>
+    </nav>
+
+    <div class="sidebar-footer">
+        <strong>Ontario RTA Compliant</strong>
+        Based on the standard lease form required under the Residential Tenancies Act for all tenancies starting March 1, 2021 or later.
+    </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+    <div class="topbar">
+        <div class="page-title">New Lease Agreement</div>
+        <span class="badge">Ontario · 2024 Edition</span>
+    </div>
+
+    <div class="content-wrap">
+        <form id="leaseForm" novalidate>
+
+            <!-- ── STEP 1 ── -->
+            <div class="form-section active" id="step1">
+                <div class="section-intro">
+                    <h2>Rental Unit & Landlord</h2>
+                    <p>Enter the landlord's legal name and the full address of the rental unit being leased.</p>
+                </div>
+
+                <div class="fields">
+                    <div class="field field-full">
+                        <label>Landlord's Legal Name</label>
+                        <input type="text" name="landlordName" placeholder="Full legal name as it appears on title" required>
+                    </div>
+                    <div class="field">
+                        <label>Unit / Suite</label>
+                        <input type="text" name="unitNum" placeholder="e.g. Unit 2, Basement">
+                    </div>
+                    <div class="field">
+                        <label>Street Number</label>
+                        <input type="text" name="streetNum" placeholder="e.g. 145" required>
+                    </div>
+                    <div class="field">
+                        <label>Street Name</label>
+                        <input type="text" name="streetName" placeholder="e.g. Queen Street West" required>
+                    </div>
+                    <div class="field">
+                        <label>City / Town</label>
+                        <input type="text" name="city" placeholder="e.g. Toronto" required>
+                    </div>
+                    <div class="field">
+                        <label>Postal Code</label>
+                        <input type="text" name="postalCode" placeholder="M5H 2N2" required>
+                    </div>
+                    <div class="field">
+                        <label>Parking (if included)</label>
+                        <input type="text" name="parkingDesc" placeholder="e.g. 1 underground space, Level B1">
+                    </div>
+                    <div class="field">
+                        <label>Is this a Condominium?</label>
+                        <select name="isCondo">
+                            <option value="No">No</option>
+                            <option value="Yes">Yes — Condo rules apply</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <span></span>
+                    <button type="button" class="btn btn-primary" onclick="goToStep(2)">
+                        Continue <span>→</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ── STEP 2 ── -->
+            <div class="form-section" id="step2">
+                <div class="section-intro">
+                    <h2>Tenants & Contact</h2>
+                    <p>All persons who will be legal tenants under this agreement, plus landlord contact information for legal notices.</p>
+                </div>
+
+                <div class="tenant-count-row">
+                    <label>Number of Tenants</label>
+                    <select id="tenantCount" onchange="renderTenants()">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                    </select>
+                </div>
+
+                <div id="tenantInputs"></div>
+
+                <hr class="divider">
+
+                <div class="fields">
+                    <div class="field field-full">
+                        <label>Landlord's Address for Legal Notices</label>
+                        <input type="text" name="landlordAddress" placeholder="Full mailing address" required>
+                    </div>
+                    <div class="field">
+                        <label>Landlord Email</label>
+                        <input type="email" name="landlordEmail" placeholder="landlord@email.com" required>
+                    </div>
+                    <div class="field">
+                        <label>Landlord Phone</label>
+                        <input type="tel" name="landlordPhone" placeholder="(416) 555-0100" required>
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <button type="button" class="btn btn-ghost" onclick="goToStep(1)">← Back</button>
+                    <button type="button" class="btn btn-primary" onclick="goToStep(3)">Continue →</button>
+                </div>
+            </div>
+
+            <!-- ── STEP 3 ── -->
+            <div class="form-section" id="step3">
+                <div class="section-intro">
+                    <h2>Lease Terms & Utilities</h2>
+                    <p>Set the tenancy dates, rent amount, deposit, utility responsibilities, and any additional terms.</p>
+                </div>
+
+                <div class="fields">
+                    <div class="field">
+                        <label>Lease Start Date</label>
+                        <input type="date" name="startDate" required>
+                    </div>
+                    <div class="field">
+                        <label>Tenancy Type</label>
+                        <select name="leaseType">
+                            <option value="fixed">Fixed Term — 1 Year</option>
+                            <option value="monthly">Month-to-Month</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Monthly Rent ($)</label>
+                        <input type="number" name="baseRent" placeholder="2,200" required>
+                    </div>
+                    <div class="field">
+                        <label>Last Month's Rent Deposit ($)</label>
+                        <input type="number" name="deposit" placeholder="2,200">
+                    </div>
+                </div>
+
+                <hr class="divider">
+
+                <div style="margin-bottom: 16px;">
+                    <div style="font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin-bottom: 12px;">Utilities — Who is Responsible?</div>
+                    <div class="utility-row">
+                        <div class="utility-card">
+                            <div class="util-label">Gas</div>
+                            <div class="radio-pair">
+                                <label class="radio-opt"><input type="radio" name="pay_gas" value="Landlord"> Landlord</label>
+                                <label class="radio-opt"><input type="radio" name="pay_gas" value="Tenant" checked> Tenant</label>
+                            </div>
+                        </div>
+                        <div class="utility-card">
+                            <div class="util-label">Hydro</div>
+                            <div class="radio-pair">
+                                <label class="radio-opt"><input type="radio" name="pay_hydro" value="Landlord"> Landlord</label>
+                                <label class="radio-opt"><input type="radio" name="pay_hydro" value="Tenant" checked> Tenant</label>
+                            </div>
+                        </div>
+                        <div class="utility-card">
+                            <div class="util-label">Water</div>
+                            <div class="radio-pair">
+                                <label class="radio-opt"><input type="radio" name="pay_water" value="Landlord"> Landlord</label>
+                                <label class="radio-opt"><input type="radio" name="pay_water" value="Tenant" checked> Tenant</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="divider">
+
+                <div class="fields">
+                    <div class="field">
+                        <label>Smoking Rules</label>
+                        <select name="smoking">
+                            <option value="No Smoking anywhere on the property">No Smoking</option>
+                            <option value="Smoking permitted outdoors only">Outdoors Only</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Pet Policy</label>
+                        <select name="pets">
+                            <option value="No pets permitted">No Pets</option>
+                            <option value="Pets permitted with prior written approval">Pets with Approval</option>
+                            <option value="Pets permitted">Pets Permitted</option>
+                        </select>
+                    </div>
+                    <div class="field field-full">
+                        <label>Additional Terms (Section 15)</label>
+                        <textarea name="customTerms" placeholder="Any additional rules, restrictions, or agreements between landlord and tenant…"></textarea>
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <button type="button" class="btn btn-ghost" onclick="goToStep(2)">← Back</button>
+                    <button type="button" class="btn btn-gold" onclick="generateAndPreview()">Generate Lease →</button>
+                </div>
+            </div>
+
+            <!-- ── STEP 4: PREVIEW ── -->
+            <div class="form-section" id="step4">
+                <div class="section-intro">
+                    <h2>Review & Export</h2>
+                    <p>Review your Ontario Standard Lease below before downloading or printing.</p>
+                </div>
+
+                <div class="preview-wrap">
+                    <div id="lease-preview"><!-- generated --></div>
+
+                    <div class="action-panel">
+                        <h3>Finalize Lease</h3>
+                        <p>Your lease is ready. Download as PDF or print for signing.</p>
+
+                        <button type="button" class="action-btn primary-action" onclick="downloadPDF()">
+                            <span class="action-icon">📄</span> Download PDF
+                        </button>
+                        <button type="button" class="action-btn" onclick="window.print()">
+                            <span class="action-icon">🖨️</span> Print Document
+                        </button>
+                        <button type="button" class="action-btn" onclick="goToStep(1)">
+                            <span class="action-icon">✏️</span> Edit Details
+                        </button>
+
+                        <div class="lease-summary" id="leaseSummaryPanel"></div>
+                    </div>
+                </div>
+            </div>
+
+        </form>
+    </div>
+</main>
+
+<script>
+    let currentStep = 1;
+    const STEPS = 4;
+
+    function goToStep(n) {
+        document.getElementById(`step${currentStep}`).classList.remove('active');
+        document.querySelectorAll('.nav-step').forEach((el, i) => {
+            el.classList.remove('active', 'done');
+            if (i + 1 < n) el.classList.add('done', 'clickable');
+            else if (i + 1 === n) el.classList.add('active');
+        });
+        currentStep = n;
+        document.getElementById(`step${n}`).classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderTenants() {
+        const count = parseInt(document.getElementById('tenantCount').value);
+        const container = document.getElementById('tenantInputs');
+        container.innerHTML = '';
+        for (let i = 1; i <= count; i++) {
+            container.innerHTML += `
+                <div class="tenant-card">
+                    <div class="tenant-icon">T${i}</div>
+                    <input type="text" name="tenantName_${i}" placeholder="Tenant ${i} — Full Legal Name" required>
+                </div>`;
+        }
+    }
+
+    function getFormData() {
+        const fd = new FormData(document.getElementById('leaseForm'));
+        return Object.fromEntries(fd.entries());
+    }
+
+    function fmtDate(d) {
+        if (!d) return '________________';
+        const dt = new Date(d + 'T12:00:00');
+        return dt.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    function fmtMoney(v) {
+        if (!v) return '$0.00';
+        return '$' + parseFloat(v).toLocaleString('en-CA', { minimumFractionDigits: 2 });
+    }
+
+    function generateAndPreview() {
+        const d = getFormData();
+        const count = parseInt(document.getElementById('tenantCount').value);
+
+        let tenantsHtml = '';
+        for (let i = 1; i <= count; i++) {
+            const name = d[`tenantName_${i}`] || '________________';
+            tenantsHtml += `
+                <div class="ont-row">
+                    <div class="ont-cell">
+                        <span class="ont-cell-label">Tenant ${i} — Full Legal Name</span>
+                        <div class="ont-cell-value">${name}</div>
+                    </div>
+                </div>`;
+        }
+
+        const endDate = (() => {
+            if (d.leaseType === 'fixed' && d.startDate) {
+                const dt = new Date(d.startDate + 'T12:00:00');
+                dt.setFullYear(dt.getFullYear() + 1);
+                dt.setDate(dt.getDate() - 1);
+                return fmtDate(dt.toISOString().split('T')[0]);
+            }
+            return null;
+        })();
+
+        const termText = d.leaseType === 'fixed'
+            ? `Fixed term beginning <strong>${fmtDate(d.startDate)}</strong> and ending <strong>${endDate}</strong>`
+            : `Monthly tenancy beginning <strong>${fmtDate(d.startDate)}</strong>`;
+
+        document.getElementById('lease-preview').innerHTML = `
+            <div class="ont-header">
+                <div class="ont-gov">Ontario</div>
+                <div class="ont-form-title">Residential Tenancy Agreement<br>(Standard Form of Lease)</div>
+            </div>
+
+            <div class="ont-note"><strong>Note:</strong> This tenancy agreement (standard form of lease) is required for most residential tenancies in Ontario entered into on or after March 1, 2021.</div>
+
+            <div class="ont-section">Part A — Identifying the Parties</div>
+            <div class="ont-note" style="font-size:8pt;">The landlord and tenant agree to the following terms. In this agreement, the "landlord" and "tenant" are the parties identified in this section.</div>
+            <div class="ont-row">
+                <div class="ont-cell">
+                    <span class="ont-cell-label">Landlord's Legal Name</span>
+                    <div class="ont-cell-value">${d.landlordName || '________________'}</div>
+                </div>
+            </div>
+            ${tenantsHtml}
+
+            <div class="ont-section">Part B — Rental Unit</div>
+            <div class="ont-row">
+                <div class="ont-cell" style="flex:0.5">
+                    <span class="ont-cell-label">Unit</span>
+                    <div class="ont-cell-value">${d.unitNum || '—'}</div>
+                </div>
+                <div class="ont-cell" style="flex:0.5">
+                    <span class="ont-cell-label">Street No.</span>
+                    <div class="ont-cell-value">${d.streetNum || '—'}</div>
+                </div>
+                <div class="ont-cell" style="flex:2">
+                    <span class="ont-cell-label">Street Name</span>
+                    <div class="ont-cell-value">${d.streetName || '—'}</div>
+                </div>
+            </div>
+            <div class="ont-row">
+                <div class="ont-cell">
+                    <span class="ont-cell-label">City / Town</span>
+                    <div class="ont-cell-value">${d.city || '—'}</div>
+                </div>
+                <div class="ont-cell" style="flex:0.4">
+                    <span class="ont-cell-label">Province</span>
+                    <div class="ont-cell-value">Ontario</div>
+                </div>
+                <div class="ont-cell">
+                    <span class="ont-cell-label">Postal Code</span>
+                    <div class="ont-cell-value">${d.postalCode || '—'}</div>
+                </div>
+            </div>
+            ${d.parkingDesc ? `<div class="ont-row"><div class="ont-cell"><span class="ont-cell-label">Parking</span><div class="ont-cell-value">${d.parkingDesc}</div></div></div>` : ''}
+            <div class="ont-row">
+                <div class="ont-cell">
+                    <span class="ont-cell-label">Condominium Unit</span>
+                    <div class="ont-cell-value">${d.isCondo}</div>
+                </div>
+            </div>
+
+            <div class="ont-section">Part C — Contact Information</div>
+            <div class="ont-row">
+                <div class="ont-cell">
+                    <span class="ont-cell-label">Landlord's Address for Notices</span>
+                    <div class="ont-cell-value">${d.landlordAddress || '—'}</div>
+                </div>
+            </div>
+            <div class="ont-row">
+                <div class="ont-cell">
+                    <span class="ont-cell-label">Email</span>
+                    <div class="ont-cell-value">${d.landlordEmail || '—'}</div>
+                </div>
+                <div class="ont-cell">
+                    <span class="ont-cell-label">Phone</span>
+                    <div class="ont-cell-value">${d.landlordPhone || '—'}</div>
+                </div>
+            </div>
+
+            <div class="ont-section">Part D — Term of Tenancy Agreement</div>
+            <div class="ont-note" style="font-size:8.5pt;">${termText}</div>
+
+            <div class="ont-section">Part E — Rent</div>
+            <div class="ont-row">
+                <div class="ont-cell">
+                    <span class="ont-cell-label">Base Rent (per month)</span>
+                    <div class="ont-cell-value">${fmtMoney(d.baseRent)}</div>
+                </div>
+                <div class="ont-cell">
+                    <span class="ont-cell-label">Rent Deposit Paid</span>
+                    <div class="ont-cell-value">${fmtMoney(d.deposit)}</div>
+                </div>
+            </div>
+
+            <div class="ont-section">Part F — Services &amp; Utilities</div>
+            <div class="ont-row">
+                <div class="ont-cell"><span class="ont-cell-label">Gas</span><div class="ont-cell-value">${d.pay_gas}</div></div>
+                <div class="ont-cell"><span class="ont-cell-label">Hydro</span><div class="ont-cell-value">${d.pay_hydro}</div></div>
+                <div class="ont-cell"><span class="ont-cell-label">Water</span><div class="ont-cell-value">${d.pay_water}</div></div>
+            </div>
+
+            <div class="ont-section">Part G — Rules &amp; Restrictions</div>
+            <div class="ont-row">
+                <div class="ont-cell"><span class="ont-cell-label">Smoking</span><div class="ont-cell-value">${d.smoking}</div></div>
+                <div class="ont-cell"><span class="ont-cell-label">Pets</span><div class="ont-cell-value">${d.pets}</div></div>
+            </div>
+
+            ${d.customTerms ? `
+            <div class="ont-section">Part H — Additional Terms (Section 15)</div>
+            <div class="ont-note" style="min-height:60px; white-space: pre-wrap;">${d.customTerms}</div>` : ''}
+
+            <div class="ont-section">Part I — Signatures</div>
+            <div class="ont-note" style="font-size:8pt;">By signing this agreement, the landlord(s) and tenant(s) agree to the terms of this tenancy.</div>
+            <div class="ont-sig">
+                <div class="ont-sig-cell">
+                    <span class="ont-cell-label">Landlord Signature</span>
+                    <div class="sig-line"></div>
+                    <span class="ont-cell-label" style="margin-top:4px; display:block;">${d.landlordName || ''}</span>
+                </div>
+                <div class="ont-sig-cell">
+                    <span class="ont-cell-label">Date (yyyy/mm/dd)</span>
+                    <div class="sig-line"></div>
+                </div>
+            </div>
+            ${Array.from({length: parseInt(document.getElementById('tenantCount').value)}, (_, i) => `
+            <div class="ont-sig" style="margin-top:8px;">
+                <div class="ont-sig-cell">
+                    <span class="ont-cell-label">Tenant ${i+1} Signature</span>
+                    <div class="sig-line"></div>
+                    <span class="ont-cell-label" style="margin-top:4px; display:block;">${d[`tenantName_${i+1}`] || ''}</span>
+                </div>
+                <div class="ont-sig-cell">
+                    <span class="ont-cell-label">Date (yyyy/mm/dd)</span>
+                    <div class="sig-line"></div>
+                </div>
+            </div>`).join('')}
+
+            <div style="text-align:center; font-size:7.5pt; color:#999; margin-top:30px; padding-top:12px; border-top:1px solid #ddd;">
+                Generated by LeaseGen · Ontario RTA Compliant · ${new Date().toLocaleDateString('en-CA')}
+            </div>
+        `;
+
+        // Summary panel
+        document.getElementById('leaseSummaryPanel').innerHTML = `
+            <strong>${d.landlordName || 'Landlord'}</strong> → 
+            ${Array.from({length: parseInt(document.getElementById('tenantCount').value)}, (_,i) => d[`tenantName_${i+1}`] || `Tenant ${i+1}`).join(', ')}<br>
+            <strong>Unit:</strong> ${d.streetNum} ${d.streetName}${d.unitNum ? ', ' + d.unitNum : ''}, ${d.city}<br>
+            <strong>Rent:</strong> ${fmtMoney(d.baseRent)}/mo · ${d.leaseType === 'fixed' ? '1-Year Fixed' : 'Monthly'}<br>
+            <strong>Start:</strong> ${fmtDate(d.startDate)}
+        `;
+
+        goToStep(4);
+    }
+
+    function downloadPDF() {
+        const el = document.getElementById('lease-preview');
+        html2pdf().set({
+            margin: 12,
+            filename: 'Ontario_Standard_Lease.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' }
+        }).from(el).save();
+    }
+
+    // Init
+    renderTenants();
+</script>
+</body>
+</html>
